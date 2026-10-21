@@ -325,13 +325,14 @@ bool ZBundle::SignNode(jvalue& jvNode, const function<void (const double&)>& per
 			} else {
 				ZLog::WarnV(">>> Warning: Skipping non-Mach-O file: \t%s\n", strFile.c_str());
 			}
+			if (percent) percent(leftOver += 100 / totalResources);
 		}
 	}
 
 	if (jvNode.has("folders")) {
 		for (size_t i = 0; i < jvNode["folders"].size(); i++) {
 			if (!SignNode(jvNode["folders"][i], [&](const double &prog) {
-			    if (percent) percent(leftOver += (prog / numFolders));
+			    if (percent) percent(leftOver += (prog / totalResources));
 			})) {
 				return false;
 			}
@@ -476,7 +477,7 @@ bool ZBundle::SignNode(jvalue& jvNode, const function<void (const double&)>& per
 	if (!macho.Sign(m_pSignAsset, bForceSign, strBundleId, strInfoSHA1, strInfoSHA256, strCodeResData)) {
 		return false;
 	}
-
+	if (percent) percent(100);
 	return true;
 }
 
