@@ -25,6 +25,7 @@ public:
 					bool bWeakInject,
 					bool bEnableCache,
 					bool bRemoveProvision = false,
+					const function<string (const string&)>& alter = nullptr,
                     const function<void (const double&)>& percent = nullptr);
 
 	bool SignFolder(list<ZSignAsset>* pSignAssets,
@@ -38,10 +39,11 @@ public:
 					bool bWeakInject,
 					bool bEnableCache,
 					bool bRemoveProvision = false,
+					const function<string (const string&)>& alter = nullptr,
                     const function<void (const double&)>& percent = nullptr);
 
 private:
-	bool SignNode(jvalue& jvNode, const function<void (const double&)>& percent = nullptr);
+	bool SignNode(jvalue& jvNode, const function<string (const string&)>& alter = nullptr, const function<void (const double&)>& percent = nullptr);
 	void GetNodeChangedFiles(jvalue& jvNode);
 	void GetChangedFiles(jvalue& jvNode, vector<string>& arrChangedFiles);
 	bool ModifyPluginsBundleId(const string& strOldBundleId, const string& strNewBundleId);

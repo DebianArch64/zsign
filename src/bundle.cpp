@@ -310,7 +310,7 @@ static bool IsAppExtensionPath(const string& strPath)
 	return (0 == strPath.rfind("PlugIns/", 0) || 0 == strPath.rfind("Extensions/", 0));
 }
 
-bool ZBundle::SignNode(jvalue& jvNode, const function<void (const double&)>& percent)
+bool ZBundle::SignNode(jvalue& jvNode, const function<string (const string&)>& alter, const function<void (const double&)>& percent)
 {
     size_t numFolders = jvNode["folders"].size();
     size_t numFiles = jvNode["files"].size();
@@ -334,7 +334,7 @@ bool ZBundle::SignNode(jvalue& jvNode, const function<void (const double&)>& per
 
 	if (jvNode.has("folders")) {
 		for (size_t i = 0; i < jvNode["folders"].size(); i++) {
-			if (!SignNode(jvNode["folders"][i], [&](const double &prog) {
+			if (!SignNode(jvNode["folders"][i], alter, [&](const double &prog) {
 			    if (percent) percent(leftOver += (prog / totalResources));
 			})) {
 				return false;
@@ -477,6 +477,8 @@ bool ZBundle::SignNode(jvalue& jvNode, const function<void (const double&)>& per
 		return false;
 	}
 
+	if (alter && ZFile::IsPathSuffix(strFolder, ".app") || ZFile::IsPathSuffix(strFolder, ".appex"))
+	    m_pSignAsset->m_strEntitleData = alter(strFolder);
 	if (!macho.Sign(m_pSignAsset, bForceSign, strBundleId, strInfoSHA1, strInfoSHA256, strCodeResData)) {
 		return false;
 	}
@@ -796,6 +798,7 @@ bool ZBundle::SignFolder(ZSignAsset* pSignAsset,
 							bool bWeakInject,
 							bool bEnableCache,
 							bool bRemoveProvision,
+							const function<string (const string&)>& alter,
 							const function<void (const double&)>& percent)
 {
 	m_bForceSign = bForce;
@@ -891,7 +894,7 @@ bool ZBundle::SignFolder(ZSignAsset* pSignAsset,
 	ZLog::PrintV(">>> SubjectCN: \t%s\n", m_pSignAsset->m_strSubjectCN.c_str());
 	ZLog::PrintV(">>> ReadCache: \t%s\n", m_bForceSign ? "NO" : "YES");
 
-	if (SignNode(jvRoot, percent)) {
+	if (SignNode(jvRoot, alter, percent)) {
 		if (bEnableCache) {
 			ZFile::CreateFolder("./.zsign_cache");
 			jvRoot.style_write_to_file("./.zsign_cache/%s.json", strCacheName.c_str());
@@ -913,8 +916,9 @@ bool ZBundle::SignFolder(list<ZSignAsset>* pSignAssets,
 						bool bWeakInject,
 						bool bEnableCache,
 						bool bRemoveProvision,
+						const function<string (const string&)>& alter,
 						const function<void (const double&)>& percent)
 {
 	m_pSignAssets = pSignAssets;
-	return SignFolder(&m_pSignAssets->front(), strFolder, strBundleId, strBundleVersion, strDisplayName, arrInjectDylibs, arrRemoveDylibNames, bForce, bWeakInject, bEnableCache, bRemoveProvision, percent);
+	return SignFolder(&m_pSignAssets->front(), strFolder, strBundleId, strBundleVersion, strDisplayName, arrInjectDylibs, arrRemoveDylibNames, bForce, bWeakInject, bEnableCache, bRemoveProvision, alter, percent);
 }
